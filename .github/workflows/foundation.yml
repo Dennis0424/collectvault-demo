@@ -1,0 +1,109 @@
+name: CollectVault local integration
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.12.1
+          uv sync --locked --project backend
+          cd frontend
+          npx --yes pnpm@10.34.9 install --frozen-lockfile
+      - name: Verify the API contract and generated client
+        run: |
+          (cd backend && uv run --locked python -m scripts.export_openapi)
+          test -z "$(git status --porcelain -- backend/openapi.json)"
+          cd frontend
+          npx --yes pnpm@10.34.9 run check:client
+          npx --yes pnpm@10.34.9 run typecheck
+      - name: Start local services and install the browser
+        run: |
+          make services
+          cd frontend
+          npx --yes pnpm@10.34.9 exec playwright install --with-deps chromium --only-shell
+      - name: Verify the local demo on the disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          local_status=$(npx --yes supabase@3.5.0 status -o json)
+          export COLLECTVAULT_SUPABASE_URL=http://127.0.0.1:54321
+          export COLLECTVAULT_SUPABASE_PUBLIC_KEY
+          COLLECTVAULT_SUPABASE_PUBLIC_KEY=$(jq -er '.PUBLISHABLE_KEY' <<<"$local_status")
+          export COLLECTVAULT_SUPABASE_SERVICE_ROLE_KEY
+          COLLECTVAULT_SUPABASE_SERVICE_ROLE_KEY=$(jq -er '.SERVICE_ROLE_KEY' <<<"$local_status")
+          export COLLECTVAULT_RUNTIME_PASSWORD COLLECTVAULT_MIGRATION_PASSWORD
+          COLLECTVAULT_RUNTIME_PASSWORD=$(openssl rand -hex 24)
+          COLLECTVAULT_MIGRATION_PASSWORD=$(openssl rand -hex 24)
+          export COLLECTVAULT_DATABASE_URL="postgresql://collectvault_api:${COLLECTVAULT_RUNTIME_PASSWORD}@127.0.0.1:54322/postgres"
+          export COLLECTVAULT_MIGRATION_DATABASE_URL="postgresql://collectvault_migrator:${COLLECTVAULT_MIGRATION_PASSWORD}@127.0.0.1:54322/postgres"
+          (
+            cd backend
+            COLLECTVAULT_DB_ADMIN_URL=$(jq -er '.DB_URL' <<<"$local_status") uv run --locked python -m scripts.bootstrap_local_db
+            uv run --locked alembic upgrade head
+            uv run --locked python -m scripts.import_catalog
+          )
+          test_admin_url=$(jq -er '.DB_URL' <<<"$local_status")
+          unset local_status COLLECTVAULT_RUNTIME_PASSWORD COLLECTVAULT_MIGRATION_PASSWORD
+          (cd backend && unset COLLECTVAULT_MIGRATION_DATABASE_URL && exec uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log) &
+          api_pid=$!
+          trap 'kill "$api_pid" "${web_pid:-}" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health/ready
+          (
+            cd backend
+            export COLLECTVAULT_TEST_DB_ADMIN_URL="$test_admin_url"
+            export COLLECTVAULT_TEST_LOCAL=1 COLLECTVAULT_TEST_PHASE3_STORAGE=1
+            export COLLECTVAULT_TEST_PHASE4=1 COLLECTVAULT_TEST_PHASE5=1
+            export COLLECTVAULT_TEST_HOSTED_SETUP_STATE_DIR="$RUNNER_TEMP/collectvault-hosted-setup"
+            trap 'uv run --locked python -m scripts.disposable_stack down --state-dir "$COLLECTVAULT_TEST_HOSTED_SETUP_STATE_DIR"' EXIT
+            uv run --locked python -m scripts.disposable_stack up --signup-disabled --state-dir "$COLLECTVAULT_TEST_HOSTED_SETUP_STATE_DIR"
+            uv run --locked python -m pytest -q -rs --junitxml="$RUNNER_TEMP/backend-tests.xml"
+            python - "$RUNNER_TEMP/backend-tests.xml" <<'PYTEST_REPORT'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          skipped = [case for case in cases if case.find("skipped") is not None]
+          if not cases or skipped:
+              sys.exit(f"Expected every backend case to run. Collected {len(cases)}, skipped {len(skipped)}.")
+          PYTEST_REPORT
+          )
+          unset test_admin_url
+          unset COLLECTVAULT_MIGRATION_DATABASE_URL COLLECTVAULT_DATABASE_URL COLLECTVAULT_SUPABASE_SERVICE_ROLE_KEY
+          export NEXT_PUBLIC_SUPABASE_URL="$COLLECTVAULT_SUPABASE_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$COLLECTVAULT_SUPABASE_PUBLIC_KEY"
+          export NEXT_PUBLIC_API_ORIGIN=http://127.0.0.1:8000
+          cd frontend
+          npx --yes pnpm@10.34.9 build
+          node node_modules/next/dist/bin/next start &
+          web_pid=$!
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:3000/account
+          COLLECTVAULT_REAL_API=1 COLLECTVAULT_PHASE2=1 npx --yes pnpm@10.34.9 test:e2e tests/account.spec.ts tests/phase2.spec.ts
+          npx --yes pnpm@10.34.9 test:e2e tests/account.spec.ts
+          python3 ../scripts/run-phase3-browser.py
+          COLLECTVAULT_PHASE4=1 npx --yes pnpm@10.34.9 test:e2e tests/phase4.spec.ts
+          COLLECTVAULT_RECRUITER_DEMO=1 COLLECTVAULT_TEST_LOCAL_INBOX=1 COLLECTVAULT_PHASE5=1 npx --yes pnpm@10.34.9 test:e2e tests/phase5.spec.ts tests/recruiter-demo.spec.ts
+          COLLECTVAULT_RECRUITER_DEMO=1 npx --yes pnpm@10.34.9 test:e2e tests/recruiter-launch.spec.ts --grep 'Auth declining sign-up'
+          kill "$web_pid"
+          wait "$web_pid" || true
+          web_pid=
+          export NEXT_PUBLIC_COLLECTVAULT_SIGNUP_CLOSED=true NEXT_PUBLIC_COLLECTVAULT_CHECKOUT_PAUSED=true
+          export NEXT_PUBLIC_API_ORIGIN=https://api.collectvault.test NEXT_PUBLIC_SUPABASE_URL=https://auth.collectvault.test
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=synthetic-demo-publishable-key
+          export VERCEL=1 COLLECTVAULT_BROWSE_EDGE_SECRET=synthetic_fixture_browse_edge_only_123
+          export COLLECTVAULT_RECRUITER_DEMO=1 COLLECTVAULT_RECRUITER_BROWSE=1
+          npx --yes pnpm@10.34.9 build
+          npx --yes pnpm@10.34.9 test:e2e tests/recruiter-browse.spec.ts tests/recruiter-launch.spec.ts --grep-invert 'Auth declining sign-up'

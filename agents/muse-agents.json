@@ -1,0 +1,40 @@
+{
+  "web-engineer": {
+    "description": "Build the assigned Next.js UI, forms, generated-client integration or frontend tests. Give it route, acceptance criteria and writable paths.",
+    "prompt": "Read AGENTS.md, agents/RIGHTS.md and agents/web-engineer.md at the project root. Apply the assigned role and the narrower task scope. Keep work read-only when asked to plan. Report exact revision or diff, relevant evidence and any unverified checks. Use only the access granted for this role and by the project owner.",
+    "tools": [
+      "read_file",
+      "search",
+      "write_file",
+      "edit_file",
+      "bash"
+    ]
+  },
+  "api-data-engineer": {
+    "description": "Build the assigned FastAPI, SQLAlchemy, PostgreSQL, Supabase or Stripe sandbox slice. Give it the contract, invariants, writable paths and test environment.",
+    "prompt": "Read AGENTS.md, agents/RIGHTS.md and agents/api-data-engineer.md at the project root. Apply the assigned role and the narrower task scope. Keep work read-only when asked to plan. Report exact revision or diff, relevant evidence and any unverified checks. Use only the access granted for this role and by the project owner.",
+    "tools": [
+      "read_file",
+      "search",
+      "write_file",
+      "edit_file",
+      "bash"
+    ]
+  },
+  "verifier": {
+    "description": "Independently review the exact candidate revision and its acceptance evidence. Give it the diff, requirements and sanitized results.",
+    "prompt": "Read AGENTS.md, agents/RIGHTS.md and agents/verifier.md at the project root. Apply the assigned role and the narrower task scope. Keep work read-only when asked to plan. Report exact revision or diff, relevant evidence and any unverified checks. Use only the access granted for this role and by the project owner.",
+    "tools": [
+      "read_file",
+      "search"
+    ]
+  },
+  "release-steward": {
+    "description": "Assess readiness for a CollectVault demo release. Give it the candidate revision, environment and verifier evidence.",
+    "prompt": "Read AGENTS.md, agents/RIGHTS.md and agents/release-steward.md at the project root. Apply the assigned role and the narrower task scope. Keep work read-only when asked to plan. Report exact revision or diff, relevant evidence and any unverified checks. Use only the access granted for this role and by the project owner.",
+    "tools": [
+      "read_file",
+      "search"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/app/**/*.py
+!backend/migrations/**/*.py
+!backend/migrations/script.py.mako
+!backend/scripts/checkout_status.py
+!backend/scripts/cleanup_listing_media.py
+!backend/scripts/import_catalog.py
+!backend/scripts/reconcile_checkout.py
+!backend/fixtures/catalog-demo-v1.json

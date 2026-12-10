@@ -1,0 +1,95 @@
+{
+  "version": "catalog-demo-v1",
+  "description": "Local CollectVault demo. Printing metadata identifies English Pokémon TCG cards. All MYR observations are fixed, illustrative values, not market prices.",
+  "sets": [
+    {
+      "source_key": "base_set",
+      "name": "Base Set",
+      "released_on": "1999-01-09",
+      "cards": [
+        {
+          "collector_number": "4",
+          "name": "Charizard",
+          "variants": [
+            {
+              "finish": "holo", "rarity": "Rare Holo", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-10-19", "amount_minor": 190000},
+                {"condition": "NM", "observed_on": "2026-11-13", "amount_minor": 202000},
+                {"condition": "NM", "observed_on": "2026-11-28", "amount_minor": 208000},
+                {"condition": "MP", "observed_on": "2026-11-26", "amount_minor": 80000}
+              ]
+            }
+          ]
+        },
+        {
+          "collector_number": "46",
+          "name": "Charmander",
+          "variants": [
+            {
+              "finish": "normal", "rarity": "Common", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-11-02", "amount_minor": 2700},
+                {"condition": "LP", "observed_on": "2026-11-25", "amount_minor": 1800}
+              ]
+            }
+          ]
+        },
+        {
+          "collector_number": "58",
+          "name": "Pikachu",
+          "variants": [
+            {
+              "finish": "normal", "rarity": "Common", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-11-03", "amount_minor": 3200},
+                {"condition": "LP", "observed_on": "2026-11-24", "amount_minor": 2600}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "sv_151",
+      "name": "Scarlet & Violet—151",
+      "released_on": "2023-09-22",
+      "cards": [
+        {
+          "collector_number": "004",
+          "name": "Charmander",
+          "variants": [
+            {
+              "finish": "normal", "rarity": "Common", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-11-26", "amount_minor": 450}
+              ]
+            }
+          ]
+        },
+        {
+          "collector_number": "025",
+          "name": "Pikachu",
+          "variants": [
+            {
+              "finish": "normal", "rarity": "Common", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-10-22", "amount_minor": 400},
+                {"condition": "NM", "observed_on": "2026-11-14", "amount_minor": 500},
+                {"condition": "NM", "observed_on": "2026-11-27", "amount_minor": 600},
+                {"condition": "LP", "observed_on": "2026-11-23", "amount_minor": 300}
+              ]
+            },
+            {
+              "finish": "reverse_holo", "rarity": "Common", "image_url": null,
+              "prices": [
+                {"condition": "NM", "observed_on": "2026-11-11", "amount_minor": 1250},
+                {"condition": "NM", "observed_on": "2026-11-27", "amount_minor": 1500}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

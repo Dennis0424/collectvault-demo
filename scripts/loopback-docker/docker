@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Bind the pinned Supabase CLI's published ports to this computer."""
+import os
+import re
+import sys
+
+docker = os.environ["COLLECTVAULT_DOCKER"]
+args = sys.argv[1:]
+if args[:1] == ["create"]:
+    for index, value in enumerate(args[1:], 1):
+        if args[index - 1] in {"-p", "--publish"} and re.fullmatch(r"\d+:\d+(/tcp)?", value):
+            args[index] = "127.0.0.1:" + value
+os.execv(docker, [docker, *args])
