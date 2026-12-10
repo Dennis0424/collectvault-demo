@@ -160,8 +160,9 @@ test("two sellers publish, browse and manage their own listings", async ({ page,
   const firstPublic = `/listings/${first}`;
   const secondPublic = `/listings/${second}`;
   await page.goto(`${firstPublic}`);
-  await expect(page.getByText("Phase 3 first seller")).toBeVisible();
-  await expect(page.getByText("Available", { exact: true })).toBeVisible();
+  // The streamed copy React keeps hidden until it reveals the page also matches unscoped text.
+  await expect(page.getByText("Phase 3 first seller").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Available", { exact: true }).filter({ visible: true })).toBeVisible();
   const publicPhoto = page.getByRole("img", { name: /Pikachu, seller photo/i });
   await expect.poll(() => publicPhoto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(page.locator("main")).not.toContainText(firstEmail);
