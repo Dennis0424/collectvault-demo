@@ -165,8 +165,8 @@ test("two sellers publish, browse and manage their own listings", async ({ page,
   await expect(page.getByText("Available", { exact: true }).filter({ visible: true })).toBeVisible();
   const publicPhoto = page.getByRole("img", { name: /Pikachu, seller photo/i });
   await expect.poll(() => publicPhoto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  await expect(page.locator("main")).not.toContainText(firstEmail);
-  await expect(page.locator("main")).not.toContainText(secondEmail);
+  await expect(page.getByRole("main")).not.toContainText(firstEmail);
+  await expect(page.getByRole("main")).not.toContainText(secondEmail);
   await fit(page);
   await page.screenshot({ path: testInfo.outputPath("public-listing.png") });
   const printingLink = page.getByRole("link", { name: /Pikachu.*Reverse holo/ });
